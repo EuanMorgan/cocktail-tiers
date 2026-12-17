@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { placementFor } from '../shared/consensus';
 import type { RankingPatch, Tier } from '../shared/types';
 import { AddCocktailSheet } from './components/AddCocktailSheet';
 import { Avatar } from './components/Avatar';
 import { HouseSheet } from './components/HouseSheet';
+import { HouseSummary } from './components/HouseSummary';
 import { MemberSwitcher } from './components/MemberSwitcher';
 import { RankSheet } from './components/RankSheet';
-import { ShoppingStrip } from './components/ShoppingStrip';
 import { TierBoard } from './components/TierBoard';
 import { Welcome } from './components/Welcome';
 import { useHouse } from './useHouse';
@@ -17,11 +18,11 @@ export function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [switching, setSwitching] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
-    const id = window.setTimeout(() => setToast(null), 3400);
+    const id = window.setTimeout(() => setToast(null), 4000);
     return () => window.clearTimeout(id);
   }, [toast]);
 
@@ -52,17 +53,16 @@ export function App() {
   }, [openId, house.state]);
 
   function notify(error: unknown) {
-    setToast(error instanceof Error ? error.message : 'Something went wrong.');
+    setToast({ text: error instanceof Error ? error.message : 'Something went wrong.' });
   }
 
   if (house.error && !house.state) {
     return (
       <main className="error-screen">
         <div>
-          <p className="eyebrow">The House Bar</p>
           <h1>The bar isn&apos;t answering</h1>
           <p className="lede">{house.error}</p>
-          <button type="button" className="btn-primary btn-inline" onClick={house.retry}>
+          <button type="button" className="btn-primary" onClick={house.retry}>
             Try again
           </button>
         </div>
@@ -73,12 +73,7 @@ export function App() {
   if (!house.state) {
     return (
       <main className="boot">
-        <div>
-          <div className="boot__mark" aria-hidden="true">
-            🍸
-          </div>
-          <p>Pouring the ledger…</p>
-        </div>
+        <p className="muted">Loading the bar…</p>
       </main>
     );
   }
@@ -105,7 +100,12 @@ export function App() {
         : { type: 'member' as const, memberId: houseView };
   const editable = tab === 'mine';
   const openCocktail = cocktails.find((cocktail) => cocktail.id === openId) ?? null;
-  const watched = members.find((member) => member.id === houseView);
+  const sheetOpen = Boolean(openCocktail) || adding || switching;
+
+  function showTab(next: 'mine' | 'house') {
+    setTab(next);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   async function save(cocktailId: string, patch: RankingPatch) {
     try {
@@ -114,6 +114,19 @@ export function App() {
       notify(error);
       throw error;
     }
+  }
+
+  function move(cocktailId: string, tier: Tier | null) {
+    const previous = placementFor(cocktailId, house.state?.rankings ?? [], view).tier;
+    const name = cocktails.find((cocktail) => cocktail.id === cocktailId)?.name;
+    setToast({
+      text: tier ? `${name} is in ${tier}` : `${name} is unranked`,
+      undo: () => {
+        setToast(null);
+        void save(cocktailId, { tier: previous }).catch(() => undefined);
+      },
+    });
+    void save(cocktailId, { tier }).catch(() => undefined);
   }
 
   async function remove(cocktailId: string) {
@@ -126,48 +139,34 @@ export function App() {
   }
 
   return (
-    <div className="shell">
-      <header className="top">
-        <div className="brand-row">
-          <div>
-            <p className="eyebrow">
-              <span className={`live-dot is-${house.live}`} data-testid="live-status" data-live={house.live}>
-                <span className="sr-only">{house.live === 'live' ? 'Live' : 'Reconnecting'}</span>
-              </span>
-              Bartesian ledger
-            </p>
-            <h1>The House Bar</h1>
+    <>
+      <div className="shell" inert={sheetOpen}>
+        <header className="top">
+          <h1>The House Bar</h1>
+          <div className="segmented" role="group" aria-label="Whose list">
+            <button type="button" aria-pressed={tab === 'mine'} data-testid="tab-mine" onClick={() => showTab('mine')}>
+              My list
+            </button>
+            <button type="button" aria-pressed={tab === 'house'} data-testid="tab-house" onClick={() => showTab('house')}>
+              House
+            </button>
           </div>
-          <button type="button" className="me-chip" onClick={() => setSwitching(true)} data-testid="switch-member">
-            <Avatar member={me} size={32} />
-            <span className="me-chip__name">{me.name}</span>
-            <span aria-hidden="true">▾</span>
-          </button>
-        </div>
-        <div className="tabs" role="tablist" aria-label="Whose list">
           <button
             type="button"
-            role="tab"
-            id="tab-mine"
-            aria-selected={tab === 'mine'}
-            data-testid="tab-mine"
-            onClick={() => setTab('mine')}
+            className="me-chip"
+            onClick={() => setSwitching(true)}
+            data-testid="switch-member"
+            aria-label={`${me.name}, switch taster`}
           >
-            My list
+            <Avatar member={me} size={30} />
+            <span>{me.name}</span>
           </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-house"
-            aria-selected={tab === 'house'}
-            data-testid="tab-house"
-            onClick={() => setTab('house')}
-          >
-            House
-          </button>
-        </div>
+        </header>
+        <p className="offline" role="status" data-testid="live-status" data-live={house.live}>
+          {house.live === 'live' ? '' : 'Reconnecting. Rankings from other people may be out of date.'}
+        </p>
         {tab === 'house' ? (
-          <div className="pills house-pills" role="group" aria-label="Whose rankings">
+          <div className="people" role="group" aria-label="Whose rankings">
             <button
               type="button"
               className="pill"
@@ -190,33 +189,23 @@ export function App() {
             ))}
           </div>
         ) : null}
-      </header>
-
-      <p className="hint">
-        {editable
-          ? 'Tap a cocktail to rank it, or hold and drag it into a tier.'
-          : houseView === 'consensus'
-            ? 'Tap a cocktail to read every tasting note.'
-            : `${watched?.name ?? 'This'} list, with their notes.`}
-      </p>
-      {tab === 'house' && members.length < 2 ? (
-        <p className="invite">Open this page on another phone and pick a name. Their rankings will show up here.</p>
-      ) : null}
-      {tab === 'house' && view.type === 'consensus' ? (
-        <ShoppingStrip cocktails={cocktails} rankings={house.state.rankings} onOpen={setOpenId} />
-      ) : null}
-      <TierBoard
-        cocktails={cocktails}
-        rankings={house.state.rankings}
-        members={members}
-        view={view}
-        editable={editable}
-        onOpen={setOpenId}
-        onAdd={editable ? () => setAdding(true) : undefined}
-        onMove={(cocktailId, tier: Tier | null) => {
-          void save(cocktailId, { tier }).catch(() => undefined);
-        }}
-      />
+        {tab === 'house' && members.length < 2 ? (
+          <p className="muted">Open this page on another phone and pick a name. Their rankings will show up here.</p>
+        ) : null}
+        {view.type === 'consensus' ? (
+          <HouseSummary cocktails={cocktails} rankings={house.state.rankings} onOpen={setOpenId} />
+        ) : null}
+        <TierBoard
+          cocktails={cocktails}
+          rankings={house.state.rankings}
+          members={members}
+          view={view}
+          editable={editable}
+          onOpen={setOpenId}
+          onAdd={editable ? () => setAdding(true) : undefined}
+          onMove={move}
+        />
+      </div>
 
       {openCocktail && tab === 'mine' ? (
         <RankSheet
@@ -267,11 +256,16 @@ export function App() {
           }}
         />
       ) : null}
-      {toast ? (
+      {toast && !(toast.undo && sheetOpen) ? (
         <div className="toast" role="status">
-          {toast}
+          <span>{toast.text}</span>
+          {toast.undo ? (
+            <button type="button" className="btn-text" onClick={toast.undo}>
+              Undo
+            </button>
+          ) : null}
         </div>
       ) : null}
-    </div>
+    </>
   );
 }
