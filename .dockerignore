@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-server
+data
+.git
+*.db
+*.db-wal
+*.db-shm
+*.log
+.DS_Store
