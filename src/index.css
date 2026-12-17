@@ -93,7 +93,6 @@ button {
 .count {
   color: var(--muted);
   font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .btn-text {
@@ -161,8 +160,9 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 .segmented button {
   min-height: 40px;
-  padding: 0 20px;
+  padding: 0 8px;
   border-radius: 9px;
+  white-space: nowrap;
   font-weight: 650;
   color: var(--muted);
 }
@@ -632,6 +632,10 @@ textarea { padding: 10px 12px; line-height: 1.4; resize: vertical; }
 }
 
 body.is-dragging .toast { visibility: hidden; }
+
+@media (max-width: 359px) {
+  .tiles { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Wider screens */
 
