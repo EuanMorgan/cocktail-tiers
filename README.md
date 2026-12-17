@@ -2,7 +2,7 @@
 
 A warm, mobile-first tier list for a household Bartesian. Everyone picks their name, ranks the pods, leaves a tasting note, and sees what the house wants to buy again — or leave on the shelf.
 
-The UK catalogue of 22 flavours is seeded on first boot. Drag a cocktail into S–D, or tap it and choose a tier in one go. Rankings, notes, house members, and any flavours you add later are stored in SQLite and sync live between open phones.
+The UK catalogue of 22 flavours is seeded on first boot. Tap S, A, B, C or D on an unranked cocktail to rank it in one go, or drag it into a tier. On a phone, hold a cocktail to pick it up and drop it on the tier bar along the bottom of the screen. Rankings, notes, house members, and any flavours you add later are stored in SQLite and sync live between open phones.
 
 ## Local development
 

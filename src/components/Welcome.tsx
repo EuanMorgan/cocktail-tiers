@@ -14,10 +14,9 @@ export function Welcome({
   return (
     <main className="welcome">
       <div className="welcome__card">
-        <p className="eyebrow">Bartesian · the household</p>
         <h1>The House Bar</h1>
         <p className="lede">
-          Rank every pod, leave a tasting note, and keep a shared memory of what to buy again.
+          Rank every Bartesian cocktail and see what the house wants to buy again.
         </p>
         {members.length > 0 ? (
           <>
@@ -40,10 +39,10 @@ export function Welcome({
             <p className="divider">Someone new</p>
           </>
         ) : (
-          <p className="lede lede-tight">You&apos;re the first. Claim a seat at the bar.</p>
+          <p className="lede">You&apos;re the first one here. Add your name to start.</p>
         )}
         <JoinForm submitLabel="Join the house" onCreate={onCreate} />
-        <p className="fine-print">Your name stays on this phone. Rankings are shared with the house.</p>
+        <p className="fine-print">This device remembers who you are. Everyone in the house can see your rankings.</p>
       </div>
     </main>
   );

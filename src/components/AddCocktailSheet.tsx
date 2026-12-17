@@ -42,7 +42,7 @@ export function AddCocktailSheet({
   return (
     <Sheet label="Add a flavour" onClose={onClose}>
       <h2>Add a flavour</h2>
-      <p className="sheet-desc">For a pod the catalogue doesn&apos;t know about yet.</p>
+      <p className="muted">For a pod the catalogue doesn&apos;t know about yet.</p>
       <form className="join" onSubmit={onSubmit}>
         <div className="field">
           <label htmlFor={nameId}>Name</label>
@@ -99,7 +99,7 @@ export function AddCocktailSheet({
         </label>
         {error ? <p className="form-error">{error}</p> : null}
         <button className="btn-primary" type="submit" disabled={pending}>
-          {pending ? 'Adding…' : 'Add to the ledger'}
+          {pending ? 'Adding…' : 'Add flavour'}
         </button>
       </form>
     </Sheet>

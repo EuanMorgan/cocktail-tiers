@@ -4,8 +4,8 @@
   "description": "Household Bartesian cocktail tiers and tasting notes.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#140e0c",
-  "theme_color": "#140e0c",
+  "background_color": "#e6efec",
+  "theme_color": "#e6efec",
   "lang": "en-GB",
   "icons": [
     {

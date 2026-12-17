@@ -1,6 +1,6 @@
-import { TIER_LABEL, TIER_SCORE, consensusFor } from '../../shared/consensus';
-import { SPIRIT_LABEL, type Cocktail, type Member, type Ranking, type Tier } from '../../shared/types';
-import { Avatar } from './Avatar';
+import { TIER_SCORE } from '../../shared/consensus';
+import type { Cocktail, Member, Ranking } from '../../shared/types';
+import { CocktailHeading, HouseVerdict, NoteRow } from './CocktailDetails';
 import { DeleteFlavour } from './DeleteFlavour';
 import { Sheet } from './Sheet';
 
@@ -22,11 +22,10 @@ export function HouseSheet({
   onDelete?: () => Promise<void>;
 }) {
   const related = rankings.filter((ranking) => ranking.cocktailId === cocktail.id);
-  const consensus = consensusFor(related);
   const rows = members
     .map((member) => ({
       member,
-      ranking: related.find((ranking) => ranking.memberId === member.id) ?? null,
+      ranking: related.find((ranking) => ranking.memberId === member.id),
     }))
     .sort((a, b) => {
       const aScore = a.ranking?.tier ? TIER_SCORE[a.ranking.tier] : -1;
@@ -37,49 +36,14 @@ export function HouseSheet({
 
   return (
     <Sheet label={cocktail.name} onClose={onClose}>
-      <p className="sheet-kicker">
-        <span>{SPIRIT_LABEL[cocktail.spirit]}</span>
-        {cocktail.sweeter ? <span>Sweeter</span> : null}
-        {cocktail.custom ? <span>Added</span> : null}
-        {cocktail.spiritsNote ? <span>{cocktail.spiritsNote}</span> : null}
-      </p>
-      <h2>{cocktail.name}</h2>
-      {cocktail.description ? <p className="sheet-desc">{cocktail.description}</p> : null}
-      <p className="consensus-line">
-        {consensus.tier ? (
-          <>
-            House consensus <strong className={`tier-pill tier-${consensus.tier}`}>{consensus.tier}</strong>
-            <span className="consensus-hint">{TIER_LABEL[consensus.tier]}</span>
-          </>
-        ) : (
-          'No house ranking yet'
-        )}
-        {consensus.divisive ? <span className="badge">Divisive</span> : null}
-      </p>
-      {consensus.divisive ? (
-        <p className="split-note">The house is spread across very different tiers.</p>
-      ) : null}
+      <CocktailHeading cocktail={cocktail} />
+      <HouseVerdict rankings={related} />
       <ul className="notes">
-        {rows.map((row) => {
-          const tier: Tier | null = row.ranking?.tier ?? null;
-          const text = row.ranking?.note.trim() ?? '';
-          const you = row.member.id === meId;
-          return (
-            <li key={row.member.id} className={you ? 'is-you' : undefined}>
-              <Avatar member={row.member} size={36} />
-              <div>
-                <div className="who">
-                  <strong>{row.member.name}</strong>
-                  {you ? <em className="you-tag">You</em> : null}
-                </div>
-                <p className={text ? undefined : 'is-empty'}>{text || 'No tasting note'}</p>
-              </div>
-              <span className={`tier-pill tier-${tier ?? 'none'}`}>{tier ?? '–'}</span>
-            </li>
-          );
-        })}
+        {rows.map(({ member, ranking }) => (
+          <NoteRow key={member.id} member={member} ranking={ranking} you={member.id === meId} />
+        ))}
       </ul>
-      <button type="button" className="btn-text" onClick={onEditMine}>
+      <button type="button" className="btn-primary" onClick={onEditMine}>
         Change my ranking
       </button>
       {onDelete ? <DeleteFlavour name={cocktail.name} onDelete={onDelete} /> : null}
